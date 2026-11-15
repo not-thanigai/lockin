@@ -8,7 +8,7 @@ Last updated: 2026-11-15.
 - Current branch: `codex/phase01-quality`.
 - Ownership of the phase-01 gate tasks (FND-001, QA-001) transferred from Codex to OpenCode on user request, 2026-11-15; see `TASKS.md`.
 - GitHub repository: `not-thanigai/lockin` (public), with `origin` configured. `main` and `codex/phase01-quality` are pushed; draft PR #1 is open.
-- CI status: quality workflow passes. Emulator-smoke failures were root-caused and fixed twice: run 42821624609 (missing KVM → software emulation → startup ANR) and run 43737148375 (debug APK ships without a JS bundle; CI now builds `assembleRelease`). Both analyses are in `docs/testing/reports/2026-11-15-android-smoke.md`. The next run is the verification gate.
+- CI status: quality workflow passes. Emulator-smoke has had three environment/config root causes, all fixed: (1) run 42821624609 — missing KVM → startup ANR; (2) run 43737148375 — debug APK without JS bundle → now builds `assembleRelease`; (3) run 43740674607 re-run — tab bar overlapped the system nav bar (edge-to-edge) → Maestro's tab tap hit back; fixed via safe-area insets in `app/(tabs)/_layout.tsx`. The next run is the verification gate. See `docs/testing/reports/2026-11-15-android-smoke.md`.
 - A versioned forward-only SQLite migration runner (`src/migrations.ts`) now handles schema upgrades with transactional, idempotent migrations and tests (5 suites / 18 tests). A real upgrade from a pre-runner database still needs on-device verification before the first released schema change.
 - A GitHub Projects board is not configured; the current tool connection exposes repository/issue/PR actions but no Projects creation action.
 - Inspect `git status` before continuing; the session ends with committed work when possible.

@@ -52,7 +52,21 @@
 - Smoke script: the logcat buffer is cleared just before the flow so post-flow crash detection covers the flow window only (review P3); a crashing pre-warm attempt is retried or fails the step with its own captured evidence.
 - Kept the x86_64-only `reactNativeArchitectures` build flag (uncommitted change from the previous Codex session) so the APK only builds the emulator's ABI.
 
-## Independent review
+## Failure analysis of run 43740674607 (release-APK verification gate)
+
+- The release build succeeded (`Build Android release APK` ✓) and the KVM step enabled KVM ✓; the change from debug to release bundling is not in question.
+- The run failed before any app code executed: the `reactivecircus/android-emulator-runner@v2` step ran `sdkmanager --install 'system-images;android-35;default;x86_64'` and then `avdmanager create avd ... --package 'system-images;android-35;default;x86_64'`, which errored with `Package Intel x86_64 Atom System Image contains no system images`. The image package on the runner was empty/corrupt, so no emulator could boot and no Maestro flow ran.
+- Conclusion: a third distinct **infrastructure flake**, not an app defect. The build artifact and bundling fix are unaffected; only the emulator provisioning failed.
+- Action taken: re-ran the failed job (`gh run rerun ... --failed`) without changing code. If the re-run reproduces the same image error, the next step is to change the emulator provisioning (e.g. a different API level or image variant) rather than the app.
+
+## Failure analysis of run 43740674607 (re-run): tab bar overlaps system nav bar
+
+- The re-run provisioned the emulator successfully this time (KVM ✓, release APK built with `createBundleReleaseJsAndAssets` ✓). The app launched, rendered "Today" within 2 s, and Maestro tapped `tab-food`.
+- The tap at (324, 2305) landed in the system navigation bar region: logcat shows `LAUNCHER_TASKBAR_BACK_BUTTON_TAP` and `onBackKeyPressed()` at 17:51:10, immediately followed by `ReactHost.onHostPause` and the activity being destroyed (`app died, no saved state`). The app went to the background and the screen reverted to the launcher, so `"Food log" is visible` could never pass.
+- Root cause: with `newArchEnabled` and `targetSdkVersion` 35, Android 15 enforces edge-to-edge by default, so the app window extends under the system nav bar. The tab bar used a fixed `height: 72` with no safe-area inset, so its buttons (tab-food bounds y=2236..2374) overlapped the system back button (y≈2280+). Maestro's tap on tab-food hit back instead.
+- This is a real layout bug, not just a test flake: on Android 15 the bottom tabs are partially hidden behind the system nav bar for real users too.
+- Fix: `app/(tabs)/_layout.tsx` now uses `useSafeAreaInsets()` and adds `insets.bottom` to the tab bar height and bottom padding, lifting the tab buttons above the system nav bar. Typecheck and lint pass.
+- Maestro's tap coordinate is unchanged; the layout fix moves the tappable area out of the nav-bar region.
 
 A separate OpenCode review agent inspected the actual diff on 2026-11-15 and verified the shell guards, YAML validity, `extendedWaitUntil` schema, KVM step necessity, artifact list, and Maestro selector/app source alignment. Verdict: **approved** (no P0/P1). Both P2 findings (paths filter gap; step-timeout/evidence budget) and two P3s (dead-process wait; crash-window scoping) were fixed in this change set. Remaining accepted P3 notes: the `pidof`-based pre-warm check proves the process is alive but not that UI rendered (mitigated by the flow's `clearState` relaunch), and `assertVisible: "Banana · 50 g"` still uses the 7-second default — convert it to `extendedWaitUntil` only if the next run flakes there.
 
@@ -60,7 +74,7 @@ A separate OpenCode review agent inspected the actual diff on 2026-11-15 and ver
 
 - Emulator run 42821624609 (analysis above): failed at the Maestro step with the startup ANR.
 - Emulator run 43736769918 (fix commit `f43e400`): **cancelled after 4 minutes** by the concurrency group when a later push re-queued the workflow. Cause: `pull_request` path filters evaluate the cumulative PR diff, so every push to PR #1 re-queues the emulator run and `cancel-in-progress` kills the in-flight one — a docs-only push (`e53f0c3`) did this. Push discipline going forward: batch changes and push once; never push while a gate run is in flight.
-- Emulator run 43737148375 (head `e53f0c3`): failed at the Maestro step — KVM and pre-warm worked, but the debug APK shipped without a JS bundle (analysis above). Fixed by the release-APK build switch; the next run is the gate.
+- Emulator run 43740674607 (head `8ab052b`, re-run): the emulator provisioned and the release APK ran, but the flow failed because the tab bar overlapped the system nav bar and Maestro's tab-food tap hit the back button (analysis above). Fixed by the safe-area-inset change in `app/(tabs)/_layout.tsx`; the next run is the gate.
 
 ## Failures and follow-up
 

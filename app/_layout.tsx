@@ -1,5 +1,6 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { initializeDatabase } from '../src/database';
@@ -31,7 +32,7 @@ export default function RootLayout() {
     return () => { active = false; };
   }, []);
 
-  return <>
+  return <SafeAreaProvider>
     <StatusBar style="light"/>
     {startupState === 'ready' ? (
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: COLORS.bg } }}/>
@@ -52,5 +53,5 @@ export default function RootLayout() {
         )}
       </View>
     )}
-  </>;
+  </SafeAreaProvider>;
 }
