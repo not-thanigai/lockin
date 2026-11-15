@@ -4,8 +4,11 @@
 
 - **Native Android build unverified:** no Android SDK, emulator, `adb`, or generated APK in the environment. Build on an Android-enabled machine before distribution.
 - **Requested product scope incomplete:** recipes, meal planning, bulk retrospective logging, workouts with sets, measurement/photo protection, reminders, Health Connect, secure Drive backup / restore, data export, and automation are not implemented. See `STATUS.md`.
-- **Database upgrades:** only the initial schema exists; a migration runner and migration tests must be added before changing released schemas.
 - **Data provenance:** seeded nutrition values are estimates and not independently reconciled against the source record. Replace / verify the seed set before presenting it as authoritative.
+
+## P1 — Release blockers (resolved since first assessment, kept visible until verified on device)
+
+- **Database upgrades:** a forward-only migration runner with transactional application, version tracking, and tests now exists (`src/migrations.ts`, `src/__tests__/migrations.test.ts`, 2026-11-15). Before the first released schema change, verify a real upgrade path on device from a pre-runner database.
 
 ## P2 — Architecture / workflow
 

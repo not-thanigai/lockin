@@ -10,7 +10,7 @@ Indexed access paths include food-name search and food logs by local date / time
 
 ## Migration policy
 
-The initial schema is safe to initialize on a fresh database. `schema_migrations` currently records version 1, but there is not yet an upgrade runner for later schema versions. Before shipping an upgrade that changes a table, add a forward-only migration with a transaction, schema-version test, and rollback / recovery strategy. Never modify past migration contents after release.
+Schema changes are versioned and forward-only. `src/migrations.ts` holds the ordered `MIGRATIONS` list; the runner creates the `schema_migrations` tracker, reads applied versions, and applies each pending version inside its own transaction together with the version insert, so a failed migration leaves the schema unchanged and retries safely. Fresh databases run every migration; databases created before the runner keep their recorded version and only receive newer ones. Rules: never edit an applied migration's SQL after release, append a new migration instead, and keep each migration idempotent so a legacy database with partially applied tables upgrades cleanly. `src/__tests__/migrations.test.ts` covers ordering, skipping applied versions, retry after a rollback, and fresh-database application.
 
 ## Date and numeric rules
 

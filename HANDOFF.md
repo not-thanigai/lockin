@@ -13,6 +13,9 @@ Foundation implementation plus independent review/fix cycle for startup initiali
 - Owner: OpenCode (transferred from Codex on user request, 2026-11-15). Working in the original checkout, not a separate worktree, because the previous owner session has ended.
 - CI run 42821624609 (PR #1) review: quality passed; emulator-smoke failed. Root cause: the workflow never enabled KVM on the Linux runner, so the emulator ran in software emulation; the app was ANR-killed during startup ("failed to complete startup") and Maestro's 7-second assertion timeout expired while the process was dead. Evidence and analysis are in `docs/testing/reports/2026-11-15-android-smoke.md`.
 - Stabilization fix reviewed by an independent review agent (verdict: approved, no P0/P1) and updated with its P2/P3 findings: KVM udev step, `.github/scripts/**` path filters, step/job timeouts 40/85 min, `extendedWaitUntil` timeouts (60/30/60 s) in `maestro/foundation-smoke.yaml`, and a bounded pre-warm launch loop in `.github/scripts/android-smoke.sh`. The x86_64-only Gradle build flag left uncommitted by Codex is included.
+- CI lesson (2026-11-15): a docs-only push to PR #1 cancelled the in-flight emulator run (`pull_request` path filters use the cumulative PR diff; `cancel-in-progress` kills the prior run). Batch pushes; never push during a gate run.
+- Second CI root cause (2026-11-15): run 43737148375 failed because the debug APK ships without a JS bundle — the RN Gradle plugin skips bundling for debuggable variants and CI has no Metro. Fix: CI now builds `assembleRelease` (debug-signed by the Expo template, embedded Hermes bundle) and installs `app-release.apk`. Analysis in `docs/testing/reports/2026-11-15-android-smoke.md`.
+- Ready to push as ONE batch (uncommitted): versioned forward-only migration runner (`src/migrations.ts`, `src/database.ts`, tests — 5 suites / 18 tests passing locally; independently reviewed and approved, P2 downgrade guard + P3 fixes applied), the release-APK smoke fix, and doc updates. Push discipline: verify no run is in flight, then push once; the resulting emulator run is the gate.
 - Fix committed as `f43e400` (`Stabilize Android emulator smoke run`) and pushed to the PR; the post-fix emulator-smoke run is the pending verification gate.
 - Model routing verified 2026-11-15 per `docs/workflows/model-routing.md`: session model `opencode/glm-5.3-flash-free` (free, active) used for this work; escalation to a capable paid model is required by routing for AUTH-002, HC-001, and SYNC-001, and after two failed attempts on harder debugging; paid-ID billing on the account is not yet verified.
 
@@ -28,14 +31,14 @@ Foundation implementation plus independent review/fix cycle for startup initiali
 ## Known issues and blockers
 
 - Full product remains far from the master spec's definition of done; see `CURRENT_STATE.md` and `docs/TECH_DEBT.md`.
-- GitHub remote is configured and both branches are pushed. Draft PR #1 is open at `https://github.com/not-thanigai/lockin/pull/1`. Quality checks pass. The emulator-smoke workflow has not yet had a green run; run 8 (post-fix) is pending. See `docs/testing/reports/2026-11-15-android-smoke.md`.
+- GitHub remote is configured and both branches are pushed. Draft PR #1 is open at `https://github.com/not-thanigai/lockin/pull/1`. Quality checks pass. The emulator-smoke workflow has not yet had a green run; two environment causes were found and fixed (missing KVM; debug APK without JS bundle), and the next run is the gate. See `docs/testing/reports/2026-11-15-android-smoke.md`.
 - A GitHub Projects board and branch protection are not configured. The connected GitHub tool set does not expose project-board creation; branch protection still requires repository settings access.
 - Android build, emulator and Maestro testing are not available locally.
 
 ## Next steps
 
-1. Watch the post-fix emulator-smoke run on PR #1; inspect APK, JUnit, logs, and screenshot artifacts and update the 2026-11-15 test report with the result.
-2. If the emulator still fails, consider a lighter system image (API 30/33) or smaller hardware profile; do not mask failures with unbounded retries.
+1. Push the prepared batch (migration runner + release-APK smoke fix + docs) once no emulator run is in flight; watch the new emulator-smoke run and inspect artifacts.
+2. Success criteria for the gate: `gradle-build.log` shows `bundleReleaseJsAndAssets`, the screenshot shows the dashboard's "Today" heading, JUnit green. Then close FND-001's verification items.
 3. Complete independent review of the phase and close any remaining P0/P1 findings (see `docs/reviews/phase-01-foundation-review.md`; full-project lint is now clean, the P2 direct-SQL / `any` findings remain deferred in `docs/TECH_DEBT.md`).
 4. Create a GitHub Projects board and configure branch protection manually when those GitHub settings are available; issue/PR workflows remain usable in the meantime.
 5. Resume `AUTH-001` onboarding only after the foundation gate. The user requested a premium onboarding/splash and Google-only sign-in; no credentials are currently configured.
