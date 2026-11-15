@@ -5,7 +5,7 @@
 - Branch: `codex/phase01-quality`
 - Build identifier: CI run `42821624609` (PR #1 check run) APK artifact reviewed
 - Environment (OS / Node / Java / Android API / device): GitHub-hosted `ubuntu-latest` runner; emulator API 35 / x86_64 / Pixel 6 profile; Maestro CLI 2.12.1 on emulator. No local Android SDK, emulator, `adb`, or Gradle in the OpenCode environment.
-- Final status: Partial — failure root-caused, stabilization fix pushed; the next workflow run is the verification gate.
+- Final status: **Green** — the emulator-smoke workflow passed on run `43744015498` (12m24s): every step green, including `Build, install, and run Maestro UI smoke flow`. The full foundation smoke flow (cold start → Today → Food tab → food search/log → resume → restart) completed on the release APK.
 
 ## Checks
 
@@ -74,13 +74,13 @@ A separate OpenCode review agent inspected the actual diff on 2026-11-15 and ver
 
 - Emulator run 42821624609 (analysis above): failed at the Maestro step with the startup ANR.
 - Emulator run 43736769918 (fix commit `f43e400`): **cancelled after 4 minutes** by the concurrency group when a later push re-queued the workflow. Cause: `pull_request` path filters evaluate the cumulative PR diff, so every push to PR #1 re-queues the emulator run and `cancel-in-progress` kills the in-flight one — a docs-only push (`e53f0c3`) did this. Push discipline going forward: batch changes and push once; never push while a gate run is in flight.
-- Emulator run 43740674607 (head `8ab052b`, re-run): the emulator provisioned and the release APK ran, but the flow failed because the tab bar overlapped the system nav bar and Maestro's tab-food tap hit the back button (analysis above). Fixed by the safe-area-inset change in `app/(tabs)/_layout.tsx`; the next run is the gate.
+- Emulator run 43744015498 (head `bafdda9`): **green** (12m24s). KVM ✓, release APK build ✓ (`createBundleReleaseJsAndAssets` embedded the bundle), pre-warm ✓, Maestro flow ✓ (cold start → "Today" → Food tab → banana 50 g log → "45 / 2300 kcal" → resume → restart, all assertions passed). All three environment/config root causes are resolved.
 
 ## Failures and follow-up
 
-- The next emulator-smoke run is the verification gate for both fixes (KVM and the release-APK build); this report must be updated with its result.
-- Success criteria for the next run: `gradle-build.log` contains `Task :app:bundleReleaseJsAndAssets`, the screenshot shows the dashboard's "Today" heading, and the JUnit result is green.
-- If `bundleReleaseJsAndAssets` is still missing from the build log, the bundling assumption is wrong — investigate the release variant config before further retries.
+- **Resolved.** All three environment/config root causes are fixed and verified by a green emulator-smoke run (`43744015498`): KVM enablement, release-APK bundling (`createBundleReleaseJsAndAssets`), and safe-area insets for edge-to-edge. The full Maestro flow (cold start, "Today", Food tab, banana 50 g log, "45 / 2300 kcal", resume after Home, restart) passed.
+- Remaining open items tracked in `docs/TECH_DEBT.md`: on-device verification of a real migration upgrade from a pre-runner database (before the first released schema change); per-screen error states on prep/custom-food/settings; and the accepted P3 notes (pidof pre-warm proves liveness not UI render; "Banana · 50 g" assertion still uses the 7-second default).
+- The report's "Review coverage note" records that the independent review agent could not run for the last two small switches (free usage limit); those changes were verified against the generated `android/app/build.gradle` and the run's logcat/gradle log instead. Consider re-running the review once quota resets if desired.
 
 ## Screenshots and logs
 
