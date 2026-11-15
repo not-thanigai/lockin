@@ -10,9 +10,9 @@ capture_evidence() {
 trap capture_evidence EXIT
 
 test -f android/gradlew
-test -f android/app/build/outputs/apk/debug/app-debug.apk
-echo "Installing the built Android debug APK."
-adb install "$GITHUB_WORKSPACE/android/app/build/outputs/apk/debug/app-debug.apk"
+test -f android/app/build/outputs/apk/release/app-release.apk
+echo "Installing the built Android release APK (debug-signed, embedded JS bundle)."
+adb install "$GITHUB_WORKSPACE/android/app/build/outputs/apk/release/app-release.apk"
 echo "Downloading the official Maestro installer."
 curl --fail --show-error --location --connect-timeout 20 --max-time 180 --retry 2 --retry-delay 5 \
   "https://get.maestro.mobile.dev" -o /tmp/install-maestro.sh

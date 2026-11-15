@@ -58,13 +58,20 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: gradle
-      - name: Build Android debug APK
+      # The CI environment has no Metro server, and the generated
+      # app/build.gradle skips JS bundling for debuggable variants
+      # (debuggableVariants defaults to ["debug"]), so a debug APK boots
+      # to the "Unable to load script" error screen (run 43737148375).
+      # assembleRelease runs bundleReleaseJsAndAssets to embed the Hermes
+      # bundle and is debug-signed by the Expo template, so it installs
+      # without a keystore.
+      - name: Build Android release APK
         timeout-minutes: 30
         run: |
           set -o pipefail
-          echo "Building the Android debug APK."
+          echo "Building the Android release APK (debug-signed)."
           cd android
-          bash ./gradlew assembleDebug -PreactNativeArchitectures=x86_64 --console=plain --stacktrace 2>&1 | tee "$GITHUB_WORKSPACE/gradle-build.log"
+          bash ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --console=plain --stacktrace 2>&1 | tee "$GITHUB_WORKSPACE/gradle-build.log"
       # Without these permissions the emulator falls back to software
       # emulation; that thrashed the runner and ANR-killed the app during
       # startup (see docs/testing/reports/2026-11-15-android-smoke.md).
@@ -94,7 +101,7 @@ jobs:
             gradle-build.log
             maestro-install.log
             maestro-run.log
-            android/app/build/outputs/apk/debug/app-debug.apk
+            android/app/build/outputs/apk/release/app-release.apk
             maestro-test-results.xml
             maestro-output/**
             maestro-debug/**
