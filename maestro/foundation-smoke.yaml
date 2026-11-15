@@ -1,0 +1,46 @@
+appId: com.lockin.fitness
+---
+- launchApp:
+    clearState: true
+# Cold starts on CI emulators can exceed the default 7-second assertion
+# timeout; extendedWaitUntil waits as long as the app needs, then still
+# fails if "Today" never appears.
+- extendedWaitUntil:
+    visible: "Today"
+    timeout: 60000
+- tapOn:
+    id: "tab-food"
+- assertVisible: "Food log"
+- tapOn:
+    id: "food-search"
+- inputText: "banana"
+- hideKeyboard
+- tapOn:
+    id: "food-result-banana"
+- tapOn:
+    id: "food-amount"
+- eraseText: 3
+- inputText: "50"
+- hideKeyboard
+- assertVisible: "Add 45 kcal"
+- tapOn:
+    id: "food-save"
+- assertVisible: "Banana · 50 g"
+- tapOn:
+    id: "tab-today"
+- assertVisible: "45 / 2300 kcal"
+- pressKey: Home
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible: "Today"
+    timeout: 30000
+- killApp
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible: "Today"
+    timeout: 60000
+- tapOn:
+    id: "tab-food"
+- assertVisible: "Banana · 50 g"
