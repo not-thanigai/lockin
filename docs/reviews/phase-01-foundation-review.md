@@ -30,3 +30,17 @@ Independent inspection of commit `030bb4f` (`Build LOCKIN local fitness tracking
 ## Review gate
 
 Initial status: **needs fixes**. The independent re-review confirmed the four targeted fixes and the focused checks passed. The overall phase gate remains **open** because full-project lint currently reports 27 errors across 10 files, and the P2 direct-SQL / `any` architecture findings remain documented in `TECH_DEBT.md`. Re-review the full phase after those cleanup items are addressed.
+
+## Re-verification (2026-11-15, OpenCode session)
+
+Evidence-based status check of the two findings that kept the gate open:
+
+- **Lint debt (27 errors across 10 files): resolved.** `npm run lint` (full project) passes with no output, and the GitHub Actions quality workflow is green on the current branch head.
+- **P2 direct SQL / `any` in screens: resolved.** Grep across `app/` and `src/` finds no `any`/`as any`/`<any>` and no SQL statements outside `src/repositories/` (SQL appears only in six typed repository modules: activity, dashboard, food, prep, profile, progress). The repository extraction recorded in the handoff covered this.
+- **Per-screen recoverable error states: largely present** (food, progress, activity, and dashboard show load/save failure messages that preserve user input), so the related debt claim is narrower than originally written; see `TECH_DEBT.md` for the corrected list.
+
+Still open at re-verification time:
+
+- The versioned migration runner (P1 debt) — the initial schema marker is not an ordered upgrade runner with tests.
+- The Android emulator smoke gate — CI run 42821624609 failed for environment reasons; the stabilization fix and its pending verification run are tracked in `docs/testing/reports/2026-11-15-android-smoke.md`.
+- `npx expo export --platform android` passed locally on 2026-11-15 using Node 22.13.1 (per `.nvmrc`), reproducing the same Hermes bundle hash as the previous session's export.

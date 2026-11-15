@@ -9,9 +9,8 @@
 
 ## P2 — Architecture / workflow
 
-- Several screens currently contain SQL queries and writes. Extract repositories and typed domain models before expanding features.
-- Many route screen modules combine loading, validation, business calls, and view markup. Split reusable field/list pieces as workflows grow.
-- Only database startup has a recoverable error state so far; add consistent per-screen loading / error handling and preserve entered values on storage errors.
+- Route screen modules still combine loading, validation, business calls, and view markup in single files. Split reusable field/list pieces as workflows grow. (Re-verified 2026-11-15: no SQL or `any` remains in screens — that earlier debt is closed; screens live in `app/` and all SQL is confined to the six typed repositories.)
+- Per-screen recoverable states exist on dashboard, food, progress, and activity; audit the remaining screens (prep, custom food, settings) for the same loading / error consistency and preserve entered values on storage errors.
 - Food entry supports grams only; add ml, servings, custom units, favorites, saved meals, and edit/delete with snapshot-preserving updates.
 - The app currently has no offline conflict model because there is no synchronization layer yet.
 

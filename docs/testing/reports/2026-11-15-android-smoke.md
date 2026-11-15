@@ -19,6 +19,7 @@
 | `npm run typecheck` | Passed | Unchanged app code; recorded for the gate |
 | `npm run lint` | Passed | Full-project ESLint clean |
 | `npm test` | Passed | 4 suites / 12 tests |
+| `npx expo export --platform android` | Passed | Node 22.13.1 (per `.nvmrc`, installed to `~/.local/opt/node-v22.13.1-linux-x64`); bundle `entry-86105343da34bb28fb71cf898932ef83.hbc` matches the previous session's hash |
 | Android emulator / Maestro locally | Not available | Environment lacks Android SDK / KVM tooling |
 
 ## Failure analysis of run 42821624609

@@ -21,7 +21,7 @@ Foundation implementation plus independent review/fix cycle for startup initiali
 - Fix agent reported `npm run typecheck` passed, `npm test` passed (11 tests), and focused ESLint passed for Activity/Dashboard and their repositories.
 - Independent reviewer re-reviewed the DB initialization, step reading, and weight baseline fixes and confirmed those findings resolved.
 - Latest local checks: clean `npm ci`, typecheck, ESLint, and Jest passed (4 suites / 12 tests); Expo Android prebuild and `bash ./gradlew --version` from `android/` passed; workflow and Maestro YAML parsed.
-- OpenCode session checks on 2026-11-15: typecheck, full lint, Jest (4 suites / 12 tests), `bash -n` on the smoke script, and PyYAML parse of the workflow and flow files all passed.
+- OpenCode session checks on 2026-11-15: typecheck, full lint, Jest (4 suites / 12 tests), `bash -n` on the smoke script, and PyYAML parse of the workflow and flow files all passed. `npx expo export --platform android` passed on Node 22.13.1 (installed to `~/.local/opt/node-v22.13.1-linux-x64` per `.nvmrc`; system Node 18 is unsupported by Expo SDK 58), reproducing the prior session's Hermes bundle hash.
 - Native Android build and emulator launch were not run locally; the environment lacks Android SDK/`adb`/Gradle. CI emulator runs are the verification gate.
 - Do not report a JS export as APK verification.
 
