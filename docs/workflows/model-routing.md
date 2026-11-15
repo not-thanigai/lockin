@@ -1,6 +1,6 @@
 # OpenCode model routing
 
-Last checked: 2026-11-10. OpenCode CLI: v2.2.7.
+Last checked: 2026-11-15. OpenCode session: `opencode/glm-5.3-flash-free` verified active (provider-reported cost $0/$0). Escalation candidates verified in the same session catalog: `claude-haiku-5-5` / `muse-ember-1.0` ($0.1 in), `glm-5.3` ($1.4 in), `claude-sonnet-5-5` / `gpt-6.1-sol` ($2 in) for sensitive work. Account entitlement/billing for paid IDs is not verified by catalog listing alone.
 
 ## Verify each session
 
