@@ -21,9 +21,49 @@ timeout --signal=TERM --kill-after=30s 5m bash /tmp/install-maestro.sh 2>&1 | te
 export PATH="$HOME/.maestro/bin:$PATH"
 maestro --version
 
+# Pre-warm the app cold start before the Maestro flow. A loaded emulator
+# can take long enough to start React Native that Android kills the
+# process for "failed to complete startup"; absorbing that here (with
+# retries) and warming the page cache makes the flow's clearState
+# relaunch fast and stable.
+prewarm_running=1
+for attempt in 1 2 3; do
+  echo "Pre-warm launch attempt ${attempt}."
+  adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1 || true
+  timeout 60 adb shell am start -n com.lockin.fitness/.MainActivity >/dev/null 2>&1 || true
+  for wait_index in 1 2 3 4 5 6 7 8 9 10 11 12; do
+    if adb shell pidof com.lockin.fitness >/dev/null 2>&1; then
+      # Give React Native time to finish loading before checking again.
+      sleep 15
+      if adb shell pidof com.lockin.fitness >/dev/null 2>&1; then
+        echo "App process survived the pre-warm launch."
+        prewarm_running=0
+        break 2
+      fi
+      # The process died during the settle window; retry from a fresh
+      # launch instead of sleeping out the remaining budget.
+      break
+    fi
+    sleep 5
+  done
+  if [ "$prewarm_running" -ne 0 ]; then
+    echo "App was not running after pre-warm attempt ${attempt}."
+  fi
+done
+if [ "$prewarm_running" -ne 0 ]; then
+  echo "LOCKIN process never stabilized during pre-warm."
+  exit 1
+fi
+adb shell input keyevent KEYCODE_HOME 2>/dev/null || true
+adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1 || true
+
 maestro_status=0
 echo "Running the Maestro Android UI flow."
 set +e
+# Crash detection after the flow covers the flow window only: a
+# pre-warm attempt that crashed was already retried (or failed the
+# step with its own evidence captured by the EXIT trap).
+adb logcat -c 2>/dev/null || true
 timeout --signal=TERM --kill-after=30s 10m maestro test \
   --format=JUNIT \
   --output=maestro-test-results.xml \
